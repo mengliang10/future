@@ -10,7 +10,8 @@ import os
 import json
 import sqlite3
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit
+from site_links import resolve_link
 from bs4 import BeautifulSoup
 
 def main():
@@ -27,6 +28,12 @@ def main():
     if not dist_dir.exists():
         print(f"[!] dist directory not found at {dist_dir}. Run `npm run build` first!")
         sys.exit(1)
+
+    html_files = list(dist_dir.rglob("*.html"))
+    print(f"[*] Found {len(html_files)} HTML pages.")
+
+    if not html_files:
+        sys.exit("No built HTML pages found. Run npm run build first.")
 
     # Initialize SQLite database
     conn = sqlite3.connect(db_path)
@@ -104,9 +111,6 @@ def main():
 
     # 1. Map all HTML pages in dist
     print("[*] Scanning built HTML files in dist/...")
-    html_files = list(dist_dir.rglob("*.html"))
-    print(f"[*] Found {len(html_files)} HTML pages.")
-
     pages_data = [] # list of dicts
     page_by_url = {}
 
@@ -204,20 +208,21 @@ def main():
         for a in anchors:
             raw_href = a["href"].strip()
             anchor_text = a.get_text().strip()
-            if not raw_href or raw_href.startswith("#"):
+            if not raw_href:
                 continue
 
             total_links += 1
             u = urlsplit(raw_href)
 
-            if u.scheme in ["http", "https"]:
+            kind, clean_path, error_reason = resolve_link(dist_dir, source_url, raw_href)
+            if kind == "external":
                 # External link
                 external_links += 1
                 link_inserts.append((
                     source_page_id, source_url, raw_href, raw_href, None, u.fragment,
                     anchor_text[:250], "external", 0, None
                 ))
-            elif u.scheme in ["mailto", "tel"]:
+            elif kind == "other":
                 link_inserts.append((
                     source_page_id, source_url, raw_href, raw_href, None, None,
                     anchor_text[:250], "mail_or_tel", 0, None
@@ -225,27 +230,10 @@ def main():
             else:
                 # Internal link
                 internal_links += 1
-                clean_path = unquote(u.path)
-                if not clean_path.startswith("/"):
-                    # Relative path resolution
-                    clean_path = str(Path(source_url).parent / clean_path)
-                if not clean_path.endswith("/") and not clean_path.endswith(".html") and not clean_path.endswith(".svg") and not clean_path.endswith(".png") and not clean_path.endswith(".json"):
-                    clean_path += "/"
-
                 target_page = page_by_url.get(clean_path)
                 target_page_id = target_page["id"] if target_page else None
-
-                # Check if target file exists on disk (stripping /future/ prefix if present)
-                disk_relative = clean_path.replace("/future/", "", 1) if clean_path.startswith("/future/") else clean_path.lstrip("/")
-                target_disk_path = dist_dir / disk_relative
-                is_broken = 0
-                error_reason = None
-
-                if not target_disk_path.exists():
-                    if not (dist_dir / (disk_relative + "index.html")).exists():
-                        is_broken = 1
-                        error_reason = "Page or file does not exist"
-                        broken_links += 1
+                is_broken = int(error_reason is not None)
+                broken_links += is_broken
 
                 link_inserts.append((
                     source_page_id, source_url, raw_href, clean_path, target_page_id,
@@ -268,14 +256,14 @@ def main():
             SELECT COUNT(*) FROM links WHERE links.source_page_id = pages.id AND link_type = 'internal_page'
         ),
         in_degree = (
-            SELECT COUNT(*) FROM links WHERE links.target_page_id = pages.id AND link_type = 'internal_page'
+            SELECT COUNT(*) FROM links WHERE links.target_page_id = pages.id AND links.source_page_id != pages.id AND links.is_broken = 0 AND link_type = 'internal_page'
         )
     """)
 
     cur.execute("""
         UPDATE pages
         SET is_orphan = 1
-        WHERE in_degree = 0 AND url_path NOT IN ('/', '/404.html')
+        WHERE in_degree = 0 AND url_path NOT IN ('/future/', '/future/404.html')
     """)
 
     # 4. Populate Entities & Entity Connections from src/content/

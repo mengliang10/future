@@ -12,10 +12,10 @@ This directory contains two dedicated, high-performance SQLite databases running
 Generated automatically by `python3 scripts/build-site-graph.py`. It inspects all generated static HTML pages in `dist/` and structured entity JSON files in `src/content/`.
 
 ### Schema Overview:
-* **`pages`**: All 1,199 site pages (`url_path`, `title`, `page_type`, `in_degree`, `out_degree`, `is_orphan`).
-* **`links`**: 50,108+ indexed hyperlinks (`source_url`, `target_url`, `raw_href`, `anchor_text`, `link_type`, `is_broken`, `error_reason`).
-* **`entities`**: 1,151 structured entities (`technology`, `company`, `sector`, `deck`).
-* **`entity_connections`**: 1,956 relational graph edges (`belongs_to_sector`, `linked_company`, `includes_technology`).
+* **`pages`**: Generated site pages (`url_path`, `title`, `page_type`, `in_degree`, `out_degree`, `is_orphan`).
+* **`links`**: Indexed hyperlinks (`source_url`, `target_url`, `raw_href`, `anchor_text`, `link_type`, `is_broken`, `error_reason`).
+* **`entities`**: Structured entities (`technology`, `company`, `sector`, `deck`).
+* **`entity_connections`**: Relationships between entities (`belongs_to_sector`, `linked_company`, `includes_technology`).
 * **`graph_summary`**: High-level telemetry and status metrics.
 
 ### Useful CLI Commands:

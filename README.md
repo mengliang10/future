@@ -38,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-Local development: `http://127.0.0.1:4330/` (**local only; not the public site**).
+Local development: `http://127.0.0.1:4330/future/` (**local only; not the public site**).
 
 Production build:
 

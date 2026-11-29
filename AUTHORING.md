@@ -86,7 +86,7 @@ node scripts/snapshot-deck.mjs ai-01
 npm run build
 ```
 
-A new dated snapshot manifest includes copies of its resolved technology, sector and block content. Later canonical content edits do not change that snapshot's content. The included `ai-01-snapshot-2026-11-16` demonstrates this. Evergreen manifests continue to reference current records.
+A new dated snapshot manifest includes copies of its resolved technology, sector and block content. Later canonical content edits do not change that snapshot's content. The command above creates the dated example in your checkout. Evergreen manifests continue to reference current records.
 
 ## Edit the research narrative
 
