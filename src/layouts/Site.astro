@@ -9,7 +9,7 @@ import '../styles/site.css';
 import '../styles/chirping.css';
 import '../styles/visual-upgrade.css';
 const {title='The Future Tomorrow',description='Technology research for business readers and investors.',active='Home'}=Astro.props;
-const canonical = new URL(Astro.url.pathname, 'https://mengliang10.github.io');
+const canonical = new URL(Astro.props.canonicalPath ?? Astro.url.pathname, Astro.site);
 const nav=[
   ['Home',url('/'),'home'],
   ['Presentations',url('/presentations/'),'slides'],
