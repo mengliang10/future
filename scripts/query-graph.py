@@ -68,13 +68,17 @@ def show_orphans(conn):
         print(f"  [{r['page_type']}] {r['url_path']} - {r['title']}")
     print()
 
+def published_path(path):
+    path = "/" + path.lstrip("/")
+    if path != "/future" and not path.startswith("/future/"):
+        path = "/future" + path
+    return path if Path(path).suffix else path.rstrip("/") + "/"
+
+
 def show_backlinks(conn, target_path):
     cur = conn.cursor()
     # Normalize path
-    if not target_path.startswith("/"):
-        target_path = "/" + target_path
-    if not target_path.endswith("/") and not target_path.endswith(".html"):
-        target_path += "/"
+    target_path = published_path(target_path)
 
     cur.execute("""
         SELECT p.url_path as source_path, p.title as source_title, l.anchor_text, l.raw_href
@@ -97,10 +101,7 @@ def show_backlinks(conn, target_path):
 
 def show_outbound(conn, source_path):
     cur = conn.cursor()
-    if not source_path.startswith("/"):
-        source_path = "/" + source_path
-    if not source_path.endswith("/") and not source_path.endswith(".html"):
-        source_path += "/"
+    source_path = published_path(source_path)
 
     cur.execute("""
         SELECT target_url, raw_href, anchor_text, link_type, is_broken

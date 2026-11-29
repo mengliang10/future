@@ -32,13 +32,15 @@ const SECTOR_MIGRATION: Record<string, string> = {
 };
 
 export async function sourceLinks(html: string): Promise<string> {
-  const [tech, companies, sectors] = await Promise.all([
+  const [tech, companies, sectors, articles] = await Promise.all([
     records('technologies'),
     records('companies'),
-    records('sectors')
+    records('sectors'),
+    records('articles')
   ]);
   const techIds = new Set(tech.map(t => t.id));
   const companyIds = new Set(companies.map(c => c.id));
+  const articleIds = new Set(articles.map(a => a.id));
   const sectorIds = new Set(sectors.map(s => s.id));
 
   html = html
@@ -46,17 +48,19 @@ export async function sourceLinks(html: string): Promise<string> {
     .replace(/<div class="callout callout-info"[^>]*>[\s\S]*?Powered by[\s\S]*?<\/div>/g, '');
 
   // Resolve legacy root-relative images against the GitHub Pages /future/ base.
-  html = html.replace(/src="(\/[^"]*)"/g, (_whole, src) => {
+  html = html.replace(/src="(\/(?!\/)[^"]*)"/g, (_whole, src) => {
     const clean = src.replace(/^\/future(?=\/)/, '');
-    return `src="${url(clean).replaceAll('&', '&amp;')}"`;
+    return `src="${url(clean.replaceAll('&amp;', '&')).replaceAll('&', '&amp;')}"`;
   });
 
-  return html.replace(/href="(\/[^"]*)"/g, (whole, href) => {
-    let dest = href.replace(/^\/future\//, '/');
+  return html.replace(/href="(\/(?!\/)[^"]*)"/g, (whole, href) => {
+    const original = href.replaceAll('&amp;', '&');
+    const parsed = new URL(original, 'https://mengliang10.github.io');
+    let dest = parsed.pathname.replace(/^\/future(?=\/|$)/, '') || '/';
 
     if (dest.startsWith('/roadmap/')) {
       const slug = dest.split('/')[2];
-      dest = slug ? `/read/roadmap--${slug}/` : '/roadmaps/';
+      dest = slug && articleIds.has('roadmap--' + slug) ? `/read/roadmap--${slug}/` : '/roadmaps/';
     } else if (dest === '/tech/') {
       dest = '/explore/';
     } else if (dest === '/stocks/' || dest === '/companies/') {
@@ -100,6 +104,11 @@ export async function sourceLinks(html: string): Promise<string> {
       dest = '/read/scifi--index/';
     }
 
-    return `href="${url(dest).replaceAll('&', '&amp;')}"`;
+    const resolved = new URL(dest, parsed.origin);
+    const fallbackKeys = new Set(resolved.searchParams.keys());
+    for (const [key, value] of parsed.searchParams) {
+      if (!fallbackKeys.has(key)) resolved.searchParams.append(key, value);
+    }
+    return `href="${url(resolved.pathname + resolved.search + parsed.hash).replaceAll('&', '&amp;')}"`;
   });
 }

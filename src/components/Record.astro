@@ -38,7 +38,7 @@ const sections = body
   .map((html) => {
     const id = `note-${++sIdx}`;
     const title = (html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/) || [])[1]?.replace(/<[^>]+>/g, '').trim() || '';
-    return {id, title, html: html.replace(/<h2[^>]*>/, `<h2 id="${id}">`)};
+    return {id, title, html};
   });
 const showToc = sections.length > 2;
 
@@ -72,12 +72,13 @@ const signalSectors = new Set(
 
 <div class="record-columns"><div><div class="lens-notes"><section><span class="eyebrow">For business</span><h2>What to ask.</h2><p data-field="businessMeaning">{record.businessMeaning||sector?.businessQuestion||'What practical constraint could this address, and what must change before adoption?'}</p></section><section><span class="eyebrow">For investors</span><h2>What to question.</h2><p data-field="investmentLens">{record.investmentLens||sector?.investorQuestion||'Where could value accrue, and what evidence would weaken the thesis?'}</p>{recordLenses[record.id] && <p>{recordLenses[record.id]} <a href="https://www.damnang.com/archive?sort=new">Research inspiration</a> (questions for further verification).</p>}</section></div>
 <section class="source-reading"><div class="section-heading"><h2>Research notes.</h2><a href={url(`/source/${record.sourcePath}`)} download>Original Markdown ↓</a></div>
-{showToc&&<nav class="note-toc" aria-label="On this page"><span>On this page</span><ol>{sections.map(s=><li><a href={`#${s.id}`}>{s.title}</a></li>)}</ol></nav>}
-<div class="prose note-sections">{sections.map(s=><section class="note-block" set:html={s.html}/>)}</div></section>
+{showToc&&<nav class="note-toc" aria-label="On this page"><span>On this page</span><ol>{sections.filter(s=>s.title).map(s=><li><a href={`#${s.id}`}>{s.title}</a></li>)}</ol></nav>}
+<div class="prose note-sections">{sections.map(s=><section class="note-block" id={s.id} set:html={s.html}/>)}</div></section>
 </div><aside class="record-side">
 <h2>{isTech?'Company connections':'Technology exposure'}</h2>
 {related.length?<ul class="record-link-list">{related.slice(0,12).map(r=><li><a href={url(isTech?`/companies/${r.id}/`:`/tech/${r.id}/`)}><strong>{r.title}</strong><span>{isTech?(r.private?'Private company':r.exchange):(r.summary||label(r.stage||''))}</span></a></li>)}</ul>:<p>No linked records in this source.</p>}
-{related.length>12&&<a class="record-more" href={url(`/explore/?q=${record.symbol||record.id}`)}>Explore all connections →</a>}
+{related.length>12&&<details><summary>Show {related.length-12} more connections</summary>
+<ul class="record-link-list">{related.slice(12).map(r=><li><a href={url(isTech?`/companies/${r.id}/`:`/tech/${r.id}/`)}>{r.title}</a></li>)}</ul></details>}
 {isTech&&<><h2>Read the confidence carefully.</h2><p>{record.confidenceLabel}. This is a source-supplied label, not an independently verified probability.</p><a href={url(`/presentations/?sector=${record.sector}`)}>Sector presentations →</a></>}
 {!isTech&&<><h2>Sector context</h2>{sector&&<p>{sectorTechCount} technology records sit in {sector.title}. <a href={url(`/sectors/${sector.id}/`)}>See the sector map →</a></p>}</>}
 {isTech&&<a class="record-timeline-link" href={url(`/roadmaps/?sector=${record.sector}&horizon=${horizonFor(record.estimateYear)}`)}>Explore this sector’s timeline ↗</a>}
